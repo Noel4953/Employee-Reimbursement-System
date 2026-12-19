@@ -3,7 +3,6 @@ package com.revature.ersmaven;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 
@@ -44,7 +43,6 @@ public class UsernameFinder extends HttpServlet {
 		try{  
 		//Class.forName("oracle.jdbc.driver.OracleDriver");  
 			//Class.forName("com.mysql.cj.jdbc.Driver");
-		//Connection con=DriverManager.getConnection("jdbc:mysql://localhost:3306/ers","root","Dummies5!");  
 		Connection con = ConnectionFactory.getInstance().getConnection();
 		PreparedStatement ps=con.prepareStatement("select * from user_table where username=?");  
 		ps.setString(1,username);  

@@ -88,7 +88,6 @@ public class AbstractUser {
         return "AbstractUser{" +
                 "id=" + id +
                 ", username='" + username + '\'' +
-                ", password='" + password + '\'' +
                 ", role=" + role +
                 '}';
     }
