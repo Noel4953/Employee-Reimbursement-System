@@ -85,8 +85,7 @@ public class User extends AbstractUser {
 	@Override
 	public String toString() {
 		return "User [firstName=" + firstName + ", lastName=" + lastName + ", email=" + email + ", address=" + address
-				+ ", phone=" + phone + ", id=" + getId() + ", username=" + getUsername() + ", password="
-				+ getPassword() + ", role=" + getRole() + "]";
+				+ ", phone=" + phone + ", id=" + getId() + ", username=" + getUsername() + ", role=" + getRole() + "]";
 	}
     
 }

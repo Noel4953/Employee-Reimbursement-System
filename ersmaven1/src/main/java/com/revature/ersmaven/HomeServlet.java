@@ -42,7 +42,12 @@ public class HomeServlet extends HttpServlet {
 		
 		response.setContentType("text/html");
 		PrintWriter out = response.getWriter();
-		String username = request.getParameter("username");
+		javax.servlet.http.HttpSession session = request.getSession(false);
+        String username = session == null ? null : (String) session.getAttribute("username");
+        if (username == null) {
+            response.sendError(401);
+            return;
+        }
 		//String password = request.getParameter("password");
 		UserDAO userDao = new UserDAO();
 		

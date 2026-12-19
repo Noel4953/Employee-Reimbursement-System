@@ -1,11 +1,14 @@
 package com.revature.ersmaven;
 
+import com.revature.models.User;
+import com.revature.services.AuthService;
+import com.revature.services.UserService;
+import com.revature.util.ConnectionFactory;
+import com.revature.util.Passwords;
 import java.io.IOException;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
-import java.util.Optional;
-
+import java.sql.SQLException;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
@@ -13,81 +16,61 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
-import com.revature.models.User;
-import com.revature.services.UserService;
-import com.revature.util.ConnectionFactory;
-
-/**
- * Servlet implementation class EditEmployeeServlet
- */
 @WebServlet("/EditEmployeeServlet")
 public class EditEmployeeServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
-       
-    /**
-     * @see HttpServlet#HttpServlet()
-     */
-    public EditEmployeeServlet() {
-        super();
-        // TODO Auto-generated constructor stub
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        HttpSession session = request.getSession(false);
+        String username = session == null ? null : (String) session.getAttribute("username");
+        if (username == null) {
+            response.sendError(401);
+            return;
+        }
+        String token = (String) session.getAttribute("profileToken");
+        if (token == null || !token.equals(request.getParameter("profileToken"))) {
+            response.sendError(403);
+            return;
+        }
+        String newName = request.getParameter("username");
+        String password = request.getParameter("password");
+        boolean changing = password != null && !password.isEmpty();
+        if (newName == null || newName.trim().isEmpty()
+                || (changing && !Passwords.valid(password))) {
+            response.sendError(400);
+            return;
+        }
+        User user = new UserService().getByUsername(username).orElse(null);
+        if (user == null || ((changing || !username.equals(newName))
+                && new AuthService().login(username, request.getParameter("currentPassword")) == null)) {
+            response.sendError(403);
+            return;
+        }
+        String sql = "UPDATE user_table SET username=?, first_name=?, last_name=?, email=?, phone=?, address=?"
+                + (changing ? ", password=?" : "") + " WHERE id=?";
+        try (Connection conn = ConnectionFactory.getInstance().getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, newName);
+            stmt.setString(2, request.getParameter("fname"));
+            stmt.setString(3, request.getParameter("lname"));
+            stmt.setString(4, request.getParameter("email"));
+            stmt.setLong(5, Long.parseLong(request.getParameter("phone")));
+            stmt.setString(6, request.getParameter("address"));
+            if (changing) stmt.setString(7, Passwords.hash(password));
+            stmt.setInt(changing ? 8 : 7, user.getId());
+            if (stmt.executeUpdate() != 1) {
+                response.sendError(409);
+                return;
+            }
+            session.removeAttribute("profileToken");
+            session.setAttribute("username", newName);
+            response.sendRedirect("HomeServlet");
+        } catch (NumberFormatException e) {
+            response.sendError(400);
+        } catch (SQLException e) {
+            response.sendError(409, "Profile update failed");
+        }
     }
-
-	/**
-	 * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
-	 */
-	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		// TODO Auto-generated method stub
-		//response.getWriter().append("Served at: ").append(request.getContextPath());
-		
-response.setContentType("text/html");
-		
-		try {
-			
-			Connection conn = ConnectionFactory.getInstance().getConnection();
-			UserService userService = new UserService();
-			User user = new User();
-			HttpSession session = request.getSession(false);
-			String username = (String)session.getAttribute("username");
-			Optional<User> optionalUser = userService.getByUsername(username);
-			user = optionalUser.get();
-			
-			int id = Integer.parseInt(request.getParameter("id"));
-			String newUsername = request.getParameter("username");
-			String password = request.getParameter("password");
-			String fname = request.getParameter("fname");
-			String lname = request.getParameter("lname");
-			String email = request.getParameter("email");
-			long phone = Long.parseLong(request.getParameter("phone"));
-
-			if(newUsername==null)
-				newUsername = username;
-			if(password==null)
-				password = user.getPassword();
-			
-			
-			String query = "update user_table set username=?, password=?, first_name=?,last_name=?,email=?,phone=? where id=?";
-			PreparedStatement pstmt = conn.prepareStatement(query);
-			pstmt.setString(1, newUsername);
-			pstmt.setString(2, password);
-			pstmt.setString(3, fname);
-			pstmt.setString(4, lname);
-			pstmt.setString(5, email);
-			pstmt.setLong(6, phone);
-			pstmt.setInt(7, id);
-			pstmt.executeUpdate();
-			response.sendRedirect("HomeServlet?username="+username);
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-		
-	}
-
-	/**
-	 * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
-	 */
-	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		// TODO Auto-generated method stub
-		doGet(request, response);
-	}
-
 }

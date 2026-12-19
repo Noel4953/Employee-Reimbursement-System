@@ -26,18 +26,9 @@ public class Driver {
 			username = input.next();
 			System.out.print("Enter password :");
 			password = input.next();
-			User user = userDao.getByUsername(username).get();
-			if (user != null) {
-				if (password.equals(user.getPassword())) {
-					System.out.println("Login Successfull!!!!!");
-				} else {
-					System.out.println("Please check the password entered!!!");
-				}
-			} else {
-				System.out.println("Please check the username entered!!!");
-			}
-
-			break;
+			User user = userDao.login(username, password);
+            System.out.println(user == null ? "Invalid credentials" : "Login successful");
+            break;
 		case 2:
 			break;
 		case 3:
